@@ -1,0 +1,53 @@
+#drone-training {
+  margin: 1.5rem 0;
+  padding: clamp(10px, 2vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+#drone-training .curves-nav {
+  display: flex;
+  gap: .3rem;
+  flex-wrap: wrap;
+  margin-bottom: .9rem;
+}
+#drone-training .curves-nav a {
+  flex: 1 1 auto;
+  font-size: .9em;
+  text-align: center;
+  background: var(--soft);
+  border-radius: 6px;
+  padding: .17em .45em;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--fg);
+}
+#drone-training .curves-nav a:hover { color: var(--highlight); }
+#drone-training .curves-nav a[aria-current=true] { color: white; background: #006e72; }
+#drone-training img { display: block; width:100%; }
+#drone-training.interactive img { cursor: crosshair; }
+#drone-training [data-cursor] {
+  position: absolute;
+  top: 19.876%;
+  height: 61.49%;
+  width: 1px;
+  background: #263544;
+  pointer-events: none;
+}
+#drone-training output {
+  margin-top: .55rem;
+  display: block;
+  text-align: center;
+  font-size: clamp(13px, 2.6vw, 16px);
+  font-variant-numeric: tabular-nums;
+}
+#drone-training input {
+  display: block;
+  margin: .5rem 0 .2rem;
+  width: 100%;
+  accent-color: var(--highlight);
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  #drone-training .curves-nav { gap: 4px; }
+  #drone-training .curves-nav a { font-size: 13px; padding-inline: 4px; }
+}

@@ -1,0 +1,519 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="用 8,192 条仿真轨迹训练一个只看激光距离图和 CTBR 指令的世界模型。在同一批起点上，目标从 1～2 米移到 2～3 米，成功率从 84% 降到 22%。我用 50 轮训练曲线和闭环对照追查原因。"><title>Drone-LeWM 能飞多远？一次闭环规划实验 · ZHR&#39;s Blog</title><link rel="icon" type="image/svg+xml" href="/terminal.svg"><script>
+      try {
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script><style>.prose{overflow-wrap:anywhere;font-size:17px;line-height:1.95}.prose h2{margin:1.8em 0 .8em}.prose h3{margin:1.6em 0 .75em;font-size:1.15em}.prose p,.prose ul,.prose ol,.prose pre,.prose blockquote,.prose table{margin:1.1em 0}.prose a{color:var(--highlight);text-underline-offset:3px;text-decoration:underline}.prose li{margin-block:.45em;padding-left:.3em}.prose ul,.prose ol{padding-left:1.4em}.prose li::marker{color:var(--highlight)}.prose code{font:.88em/1.7 var(--mono)}.prose :not(pre)>code{background:var(--soft);color:var(--highlight);border-radius:4px;padding:.15em .35em}.prose pre{border-radius:10px;padding:20px 24px;line-height:1.6;overflow:auto}.prose img{border-radius:8px;max-width:100%;height:auto}.prose blockquote{border-left:3px solid var(--accent);color:var(--muted);padding-left:1em}.prose hr{border:none;border-top:1px solid var(--line);margin-block:2em}.prose table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:.94em}.prose th{background:var(--soft)}.prose th,.prose td{border-bottom:1px solid var(--line);padding:8px 14px}@media (width<=640px){.prose{font-size:16px}.prose pre{padding:16px}.prose table{white-space:nowrap;display:block;overflow-x:auto}.prose th,.prose td{width:1%;padding:7px 10px}}
+.badge[data-astro-cid-d3uy36kw]{color:#237b65;white-space:nowrap;background:#eaf7f2;border-radius:5px;align-items:center;gap:5px;padding:5px 8px;font-size:12px;font-weight:500;line-height:1;display:inline-flex}.report[data-astro-cid-d3uy36kw]{color:#c64b17;background:#fff1e9}.topic[data-astro-cid-d3uy36kw]{text-overflow:ellipsis;max-width:12em;margin-block:-.15em;line-height:1.3;overflow:hidden}[data-theme=dark] .badge[data-astro-cid-d3uy36kw]{color:#84debf;background:#1e3730}[data-theme=dark] .report[data-astro-cid-d3uy36kw]{color:#ffab82;background:#402b22}
+h1[data-astro-cid-bonayllt]{overflow-wrap:anywhere}.topic-link[data-astro-cid-bonayllt]{display:inline-flex}.topic-link[data-astro-cid-bonayllt]:hover{text-underline-offset:3px;text-decoration:underline}.meta[data-astro-cid-bonayllt]{border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:30px;padding:20px 0 28px;display:flex}time[data-astro-cid-bonayllt]{color:var(--muted);font:14px var(--mono)}.next[data-astro-cid-bonayllt]{border-top:1px solid var(--line);margin-top:54px;padding-top:28px;font-weight:600;display:block}.next[data-astro-cid-bonayllt]:hover{color:var(--highlight)}.next[data-astro-cid-bonayllt] svg{vertical-align:middle;margin-left:5px}.next[data-astro-cid-bonayllt] span[data-astro-cid-bonayllt]{color:var(--muted);margin-bottom:8px;font-size:14px;font-weight:400;display:block}
+</style><link rel="stylesheet" href="/_astro/Base.gEoddS59.css"></head><body id="top"><a href="#main" class="skip">跳到正文</a><header class="site-header"><div class="container bar"><a class="brand" href="/"><img src="/terminal.svg" width="34" height="34" alt="">ZHR&#39;s Blog</a><nav aria-label="主导航"><a href="/">首页</a><a href="/archive/">归档</a><a href="/tags/">标签</a></nav><div class="tools"><button class="icon" id="open-search" aria-label="搜索文章" title="搜索文章 (Ctrl/⌘ K)" data-astro-cid-ac66eqjo><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" data-astro-cid-ac66eqjo="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg></button><dialog aria-label="搜索文章" data-astro-cid-ac66eqjo><div class="search-box" data-astro-cid-ac66eqjo><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" data-astro-cid-ac66eqjo="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input type="search" placeholder="搜索标题、摘要、分类或标签…" aria-label="搜索标题、摘要、分类或标签" autofocus data-astro-cid-ac66eqjo><button class="icon" aria-label="关闭搜索" data-astro-cid-ac66eqjo><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" data-astro-cid-ac66eqjo="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div class="results" data-astro-cid-ac66eqjo><a href="/posts/drone-lewm/" data-terms="drone-lewm 能飞多远？一次闭环规划实验 用 8,192 条仿真轨迹训练一个只看激光距离图和 ctbr 指令的世界模型。在同一批起点上，目标从 1～2 米移到 2～3 米，成功率从 84% 降到 22%。我用 50 轮训练曲线和闭环对照追查原因。 技术报告  无人机 世界模型 自监督学习 运动规划" data-astro-cid-ac66eqjo>Drone-LeWM 能飞多远？一次闭环规划实验<small data-astro-cid-ac66eqjo>技术报告</small></a><a href="/posts/cache/" data-terms="lru 缓存的设计与性能分析 用固定的访问序列，对比不同容量下的缓存命中率。 技术报告  算法 python 性能分析" data-astro-cid-ac66eqjo>LRU 缓存的设计与性能分析<small data-astro-cid-ac66eqjo>技术报告</small></a><a href="/posts/git-worktree/" data-terms="用 git worktree 并行开发多个分支 保留当前的工作现场，在独立目录中修复问题、运行测试和对比代码。 笔记 开发工具 git 开发工具" data-astro-cid-ac66eqjo>用 Git Worktree 并行开发多个分支<small data-astro-cid-ac66eqjo>笔记</small></a><a href="/posts/batching/" data-terms="批量写入对数据库请求延迟的影响 从网络往返成本出发，估算批次大小对总耗时的影响。 技术报告  数据库 性能分析" data-astro-cid-ac66eqjo>批量写入对数据库请求延迟的影响<small data-astro-cid-ac66eqjo>技术报告</small></a><a href="/posts/python-window/" data-terms="python 迭代器笔记：一次只读一小批数据 结合生成器与 islice，为大文件处理写一个简单的分批读取函数。 笔记 python python" data-astro-cid-ac66eqjo>Python 迭代器笔记：一次只读一小批数据<small data-astro-cid-ac66eqjo>笔记</small></a><a href="/posts/reading-notes/" data-terms="我的技术阅读笔记模板 用问题、最小示例和适用边界，留下可复用的阅读记录。 笔记 学习方法 写作 学习方法" data-astro-cid-ac66eqjo>我的技术阅读笔记模板<small data-astro-cid-ac66eqjo>笔记</small></a><p role="status" hidden data-astro-cid-ac66eqjo>没有找到相关文章</p></div></dialog><script type="module">var e=document.querySelector(`dialog`),t=e.querySelector(`input`),n=[...e.querySelectorAll(`a`)],r=()=>{e.showModal(),t.select()};document.querySelector(`#open-search`).addEventListener(`click`,r),e.querySelector(`button`).onclick=()=>e.close(),e.onclick=t=>{t.target===e&&e.close()},document.addEventListener(`keydown`,e=>{(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===`k`&&(e.preventDefault(),r())}),t.oninput=()=>{let r=t.value.toLowerCase().trim().split(/\s+/);n.forEach(e=>e.hidden=!r.every(t=>e.dataset.terms.includes(t))),e.querySelector(`p`).hidden=n.some(e=>!e.hidden)},t.onkeydown=e=>{e.key===`Enter`&&!e.isComposing&&n.find(e=>!e.hidden)?.click()};</script><button id="theme" class="icon" aria-label="深色模式" aria-pressed="false" title="切换明暗主题"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon moon" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun sun" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button></div></div></header><main id="main" class="container"><article class="reading" data-astro-cid-bonayllt><a class="back" href="/#posts" data-astro-cid-bonayllt><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" data-astro-cid-bonayllt="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>文章列表</a><h1 data-astro-cid-bonayllt>Drone-LeWM 能飞多远？一次闭环规划实验</h1><div class="meta" data-astro-cid-bonayllt><span class="badge report" data-astro-cid-d3uy36kw><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-chart-column lucide-file-bar-chart-2" aria-hidden="true" data-astro-cid-d3uy36kw="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M8 18v-1"></path><path d="M12 18v-6"></path><path d="M16 18v-3"></path></svg>技术报告</span><time datetime="2026-12-30" data-astro-cid-bonayllt>2026-12-30</time><a class="tag" href="/tags/?tag=%E6%97%A0%E4%BA%BA%E6%9C%BA" data-astro-cid-bonayllt>#无人机</a><a class="tag" href="/tags/?tag=%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B" data-astro-cid-bonayllt>#世界模型</a><a class="tag" href="/tags/?tag=%E8%87%AA%E7%9B%91%E7%9D%A3%E5%AD%A6%E4%B9%A0" data-astro-cid-bonayllt>#自监督学习</a><a class="tag" href="/tags/?tag=%E8%BF%90%E5%8A%A8%E8%A7%84%E5%88%92" data-astro-cid-bonayllt>#运动规划</a></div><div class="prose" data-astro-cid-bonayllt><p>在第 88 号场景里，我让一架正在飞行的四旋翼去找一幅激光距离图对应的视角。目标在 1.65 米外，飞机用 0.7 秒进入目标范围，位置误差 19 厘米，姿态误差 6.1°。</p>
+<p>我把仿真恢复到同一个瞬间。初速度、姿态、风、障碍物和刚刚发出的控制指令都保持一致，给规划器的目标图换成了专家沿同一条路线飞到 7.80 米外时看到的画面。这次飞机向侧面偏转，逐渐失去高度，3.6 秒后发生碰撞。此时它离目标还有 4.60 米。</p>
+<p><img src="/images/drone-lewm/paired-flight.svg" alt="场景 088 水平轨迹。飞机从右侧出发，青色轨迹抵达近目标，橙色轨迹偏离灰色虚线所示的专家航线。下方是远目标、近目标和起点的真实激光距离图。"></p>
+<p>这个差异在更大的测试里也很明显。<strong>同一批 100 个起点，1～2 米档成功 84 次，2～3 米档只成功 22 次，4～6 米档没有一次成功。</strong> 即使给飞机更多执行时间、让模型向前多预测几十步，结果仍然很差。</p>
+<p>这篇报告记录了我怎样训练 Drone-LeWM，怎样检查模型是否用到了控制和历史信息，以及怎样把预测误差与闭环失败联系起来。所有结果都来自 CUDA 仿真，任务只要求首次到达目标视角。</p>
+<p><a href="#50-%E8%BD%AE%E8%AE%AD%E7%BB%83%E6%9B%B2%E7%BA%BF">训练曲线</a> · <a href="#%E9%97%AD%E7%8E%AF%E8%A7%84%E5%88%92%E6%80%8E%E6%A0%B7%E9%80%89%E4%B8%8B%E4%B8%80%E6%9D%A1%E6%8C%87%E4%BB%A4">短程规划</a> · <a href="#%E6%8A%8A%E7%9B%AE%E6%A0%87%E4%BB%8E-16-%E7%B1%B3%E7%A7%BB%E5%88%B0-8-%E7%B1%B3">距离测试</a> · <a href="#%E5%9B%9E%E5%88%B0%E7%AC%AC-88-%E5%8F%B7%E5%9C%BA%E6%99%AF">飞行回放</a> · <a href="#%E5%AE%9E%E9%AA%8C%E5%A4%8D%E6%A0%B8">实验复核</a></p>
+<h2 id="飞机能看到什么">飞机能看到什么</h2>
+<p>我借用了 <a href="https://arxiv.org/abs/2603.19312">LeWorldModel</a> 的联合嵌入预测思路，在独立的 PyTorch 项目里实现了距离图编码器、条件 Transformer、分布正则项和规划器。仿真器与采集策略来自 UniGapNav 的 <code>0028b59</code> 版本。用相同种子和动作对照两个实现，在 32 个并行环境、连续 40 个控制周期内，动力学状态、测距结果与障碍物间距逐位一致。</p>
+<p>传感器输出一张 <strong>12 × 60 的单通道距离图</strong>，每个像素是一条激光射线的距离，量程 0.1～10 米。CTBR 是四维控制量，包括总推力和机体绕三个轴的角速度指令。总推力限幅 0～24 N，角速度各轴限幅 ±8 rad/s。</p>
+<p>采集数据的冻结专家可以读取飞行状态。世界模型只接收距离图和下发过的 CTBR。规划器另外接收目标距离图。无人机的位置、速度、姿态和障碍物几何只在仿真、专家控制和评估中使用。</p>
+<p>物理仿真跑在 50 Hz，测距和控制跑在 10 Hz。一条新指令要等 40 ms 才开始生效。每次记录的顺序是先测得当前图，再下发指令，经过 5 个物理子步才得到下一张图。前两个子步仍执行旧指令，因而上一条指令也是判断下一帧运动的重要线索。</p>
+<h2 id="从-8192-条轨迹构造训练窗口">从 8,192 条轨迹构造训练窗口</h2>
+<p>我并行运行 256 个环境，每条轨迹最多 100 个控制周期。4,096 条由专家正常飞行，2,867 条在专家指令上叠加平滑扰动，另有 1,229 条加入持续 2～5 步的较大扰动后恢复专家控制。后两类轨迹让模型有机会看到飞机偏离正常航线后的响应。</p>
+<p>先按场景和整条轨迹划分数据，再切滑动窗口。首次碰撞和之后的转移不参与训练。距离图按 FP16 存储，输入网络时除以 10。动作均值、标准差和规划采样范围只用训练集计算。</p>
+<table>
+<thead>
+<tr>
+<th>划分</th>
+<th style="text-align: right">轨迹数</th>
+<th style="text-align: right">有效转移数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练</td>
+<td style="text-align: right">6,554</td>
+<td style="text-align: right">650,313</td>
+</tr>
+<tr>
+<td>验证</td>
+<td style="text-align: right">819</td>
+<td style="text-align: right">81,360</td>
+</tr>
+<tr>
+<td>测试</td>
+<td style="text-align: right">819</td>
+<td style="text-align: right">80,939</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align: right">8,192</td>
+<td style="text-align: right">812,612</td>
+</tr>
+</tbody>
+</table>
+<p>每个训练窗口有 7 帧图和中间的 6 条指令。训练集得到 617,543 个窗口，验证集得到 77,265 个窗口。相邻窗口可能共享六帧图，这一点稍后会影响训练曲线的解读。</p>
+<h2 id="六帧历史如何提供运动信息">六帧历史如何提供运动信息</h2>
+<p>单张距离图很难区分飞机是在接近墙面，还是正在远离它。连续六张图覆盖 0.5 秒的真实运动。结合期间下发的五条指令，模型可以从距离变化和控制响应中提取运动线索。</p>
+<ol>
+<li>三层卷积把每帧距离图编码为 96 维向量。通道数依次为 16、32、64，使用 GroupNorm 和 SiLU，最后保留 2 × 6 个空间分区。</li>
+<li>一个 4 → 64 → 96 的多层感知机编码 CTBR。三层因果 Transformer 各有四个注意力头，通过 AdaLN-Zero 用动作调节每个时间位置的特征。</li>
+<li>预测头输出下一帧的 96 维特征。训练时每个位置都看真实的过去，因果掩码挡住未来的图。规划时先把第一条候选指令接到五条真实指令后，再递归使用模型自己预测的特征。</li>
+</ol>
+<p>整网有 <strong>569,584 个可训练参数</strong>。世界模型没有循环隐状态，时间信息来自带位置编码的有限历史。采集专家内部的 GRU 不参与世界模型推理。</p>
+<p>我用同一个编码器处理当前帧和下一帧，预测分支与目标分支均保留梯度。下面是损失计算的核心。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#E1E4E8">z, predicted </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> model(depth, action)</span></span>
+<span class="line"><span style="color:#E1E4E8">prediction </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> (predicted.float() </span><span style="color:#F97583">-</span><span style="color:#E1E4E8"> z[:, </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">:].float()).square().mean()</span></span>
+<span class="line"><span style="color:#E1E4E8">loss </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> prediction </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 0.09</span><span style="color:#F97583"> *</span><span style="color:#E1E4E8"> sigreg(z)</span></span></code></pre>
+<p>只优化预测误差时，编码器把所有图都映射到同一个向量也能取得低误差。SIGReg 通过随机投影约束特征分布，让同一批样本在每个时间位置上的投影分布接近标准高斯。本次用 256 个投影方向、17 个积分点，正则项以 FP32 计算。</p>
+<h2 id="50-轮训练曲线">50 轮训练曲线</h2>
+<p>训练使用一张 RTX 5080、PyTorch 2.11 和 CUDA 12.8。AdamW 的批大小为 256，权重衰减 0.001，前三轮线性预热到 0.0003，随后余弦衰减。主网络使用 BF16 混合精度，梯度范数上限为 1。逐轮计时合计 649 秒，包含验证和保存断点，不含采集和绘图。</p>
+<p>下图直接读取逐轮日志，没有平滑。切换指标后，可以拖动滑块或移动指针查看各轮数值。竖虚线标出最终用于规划的第 47 轮。</p>
+<link rel="stylesheet" href="/reports/drone-lewm/curves.css">
+<figure id="drone-training">
+  <div class="curves-nav" role="group" aria-label="选择训练指标">
+    <a data-metric="prediction_loss" href="/images/drone-lewm/prediction_loss.svg">预测误差</a>
+    <a data-metric="loss" href="/images/drone-lewm/loss.svg">总损失</a>
+    <a data-metric="sigreg_loss" href="/images/drone-lewm/sigreg_loss.svg">SIGReg</a>
+    <a data-metric="latent_variance" href="/images/drone-lewm/latent_variance.svg">特征方差</a>
+  </div>
+  <div style="position:relative">
+    <img src="/images/drone-lewm/prediction_loss.svg" width="680" height="322" alt="50 轮训练和验证预测误差。第 1 轮验证误差为 0.07133，第 47 轮降至 0.02135。">
+    <span data-cursor hidden></span>
+  </div>
+  <div data-controls hidden>
+    <output for="drone-epoch"></output>
+    <input id="drone-epoch" type="range" min="1" max="50" step="1" value="47" aria-label="选择训练轮次">
+  </div>
+</figure>
+<script type="module" src="/reports/drone-lewm/curves.js"></script>
+<table>
+<thead>
+<tr>
+<th style="text-align: right">轮次</th>
+<th style="text-align: right">训练预测 MSE</th>
+<th style="text-align: right">验证预测 MSE</th>
+<th style="text-align: right">验证总损失</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right">1</td>
+<td style="text-align: right">0.08933</td>
+<td style="text-align: right">0.07133</td>
+<td style="text-align: right">1.78803</td>
+</tr>
+<tr>
+<td style="text-align: right">10</td>
+<td style="text-align: right">0.03181</td>
+<td style="text-align: right">0.02988</td>
+<td style="text-align: right">1.05601</td>
+</tr>
+<tr>
+<td style="text-align: right">20</td>
+<td style="text-align: right">0.02590</td>
+<td style="text-align: right">0.02441</td>
+<td style="text-align: right">1.00453</td>
+</tr>
+<tr>
+<td style="text-align: right">30</td>
+<td style="text-align: right">0.02358</td>
+<td style="text-align: right">0.02275</td>
+<td style="text-align: right">0.97055</td>
+</tr>
+<tr>
+<td style="text-align: right">47</td>
+<td style="text-align: right">0.02225</td>
+<td style="text-align: right">0.02135</td>
+<td style="text-align: right"><strong>0.95369</strong></td>
+</tr>
+<tr>
+<td style="text-align: right">50</td>
+<td style="text-align: right">0.02220</td>
+<td style="text-align: right">0.02129</td>
+<td style="text-align: right">0.95800</td>
+</tr>
+</tbody>
+</table>
+<p>第 1 轮到第 47 轮，验证预测误差下降了约 70%。到第 48 轮，验证预测误差仍能降到 0.02122。训练程序按<strong>验证总损失</strong>选权重，因此保存的是第 47 轮。<a href="/reports/drone-lewm/training.csv">下载全部 50 轮日志</a></p>
+<h3 id="为什么验证总损失约为训练的六倍">为什么验证总损失约为训练的六倍</h3>
+<p>第 47 轮，训练总损失为 0.1621，验证总损失为 0.9537，两侧预测误差却非常接近。拆开来看，训练和验证的 SIGReg 分别为 1.55 和 10.36。</p>
+<p>训练时随机打乱窗口，验证时按轨迹顺序取窗口。相邻窗口高度重叠，一个批次很可能集中在少数几条航迹上。SIGReg 恰好在批次内估计分布。为了检查这个解释，我冻结第 47 轮权重，缓存全部 77,265 个验证窗口的编码和预测误差，固定随机投影序列，只改变窗口如何组成批次。</p>
+<table>
+<thead>
+<tr>
+<th>同一验证集的分批方式</th>
+<th style="text-align: right">预测 MSE</th>
+<th style="text-align: right">SIGReg</th>
+<th style="text-align: right">总损失</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>按轨迹顺序</td>
+<td style="text-align: right">0.02135</td>
+<td style="text-align: right">10.361</td>
+<td style="text-align: right">0.9538</td>
+</tr>
+<tr>
+<td>打乱窗口，种子 0</td>
+<td style="text-align: right">0.02135</td>
+<td style="text-align: right">1.585</td>
+<td style="text-align: right">0.1640</td>
+</tr>
+<tr>
+<td>打乱窗口，种子 1</td>
+<td style="text-align: right">0.02135</td>
+<td style="text-align: right">1.596</td>
+<td style="text-align: right">0.1650</td>
+</tr>
+<tr>
+<td>打乱窗口，种子 2</td>
+<td style="text-align: right">0.02135</td>
+<td style="text-align: right">1.584</td>
+<td style="text-align: right">0.1639</td>
+</tr>
+</tbody>
+</table>
+<p><strong>模型参数和验证样本完全没变，调整分批方式就消除了大部分总损失差距。</strong> 因此不能直接用这里的总损失差距判断过拟合。复核时重新固定了投影种子，顺序分批的结果与原日志有微小差别。这次检查只覆盖第 47 轮，未重新选择权重。</p>
+<p><a href="/reports/drone-lewm/batch-order.txt">分批对照代码</a> · <a href="/reports/drone-lewm/batch-order.json">原始结果</a></p>
+<h2 id="模型用到了指令和历史吗">模型用到了指令和历史吗</h2>
+<p>从测试集随机抽取 4,096 个窗口，先给六帧真实历史，再输入未来的真实 CTBR，让模型连续预测。下表的误差是预测特征与真实图像编码之间的均方误差，数值越小越好，单位不能换算成米。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right">预测步数</th>
+<th style="text-align: right">正常输入</th>
+<th style="text-align: right">重复当前特征</th>
+<th style="text-align: right">错配未来指令</th>
+<th style="text-align: right">前五帧逆序</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right">1</td>
+<td style="text-align: right">0.0212</td>
+<td style="text-align: right">0.1150</td>
+<td style="text-align: right">0.0534</td>
+<td style="text-align: right">0.0407</td>
+</tr>
+<tr>
+<td style="text-align: right">3</td>
+<td style="text-align: right">0.0980</td>
+<td style="text-align: right">0.6498</td>
+<td style="text-align: right">0.5371</td>
+<td style="text-align: right">0.1647</td>
+</tr>
+<tr>
+<td style="text-align: right">5</td>
+<td style="text-align: right">0.2087</td>
+<td style="text-align: right">1.1199</td>
+<td style="text-align: right">1.0550</td>
+<td style="text-align: right">0.2771</td>
+</tr>
+<tr>
+<td style="text-align: right">8</td>
+<td style="text-align: right">0.4019</td>
+<td style="text-align: right">1.4955</td>
+<td style="text-align: right">1.4685</td>
+<td style="text-align: right">0.4476</td>
+</tr>
+<tr>
+<td style="text-align: right">10</td>
+<td style="text-align: right">0.5283</td>
+<td style="text-align: right">1.6081</td>
+<td style="text-align: right">1.5914</td>
+<td style="text-align: right">0.5662</td>
+</tr>
+</tbody>
+</table>
+<p>把未来指令换成另一条轨迹的指令，第 8 步的误差从 0.402 升到 1.469，接近直接重复最后一帧的 1.496。保留当前帧和指令，只反转前五帧的顺序，单步误差接近翻倍。这说明模型对控制和历史顺序敏感，但还不能据此断言它已经准确恢复了速度或角速度。</p>
+<p>测试特征的平均方差为 0.972，96 维协方差谱对应的有效秩为 63.13，没有出现所有输入都被编码成同一个常量的现象。</p>
+<p>为了检查误差是否能指导选动作，我又在 100 个仿真场景里各采样 128 条八步候选，逐条送进真实动力学。预测终点代价与仿真终点距离图误差的平均 Spearman 秩相关系数为 0.614，与真实终点的隐特征误差为 0.762。这个实验只比较终点匹配，暂时不加动作代价。</p>
+<p><a href="/reports/drone-lewm/prediction.json">开环预测数据</a> · <a href="/reports/drone-lewm/ranking.json">候选排序数据</a></p>
+<h2 id="闭环规划怎样选下一条指令">闭环规划怎样选下一条指令</h2>
+<p>规划器先把目标图编码成目标特征。交叉熵方法（CEM）每轮生成 256 条时间平滑的候选 CTBR 序列。世界模型推演每条序列，再按总代价选出最好的 32 条更新采样分布，共搜索 5 轮。搜索范围限制在训练集各动作通道的 0.5%～99.5% 分位数之间。</p>
+<p>总代价由三项相加得到。第一项是预测终点与目标图的特征 MSE。第二项惩罚相邻动作的变化，包括第一条候选指令和上一条已发指令的差。第三项惩罚动作偏离悬停指令。后两项都在训练集标准化后的动作空间里计算，四个通道的平方差求和，再沿时间取平均。</p>
+<p>模型预测控制（MPC）只执行最优序列的第一条指令。收到新图后，真实观测和实际下发的动作进入历史窗口，上次解左移一位作为下一轮搜索的起点。<strong>搜索过程没有使用仿真器查询候选动作的真实结果，代价里也没有显式的途中避障项。</strong></p>
+<h3 id="同一份权重为什么从-43-次提高到-89-次">同一份权重，为什么从 43 次提高到 89 次</h3>
+<p>短程任务从专家飞行途中开始，目标是 8 步后、即 0.8 秒后的距离图。最多执行 16 步。首次同时满足位置误差小于 0.3 米、三维姿态误差小于 15°，且此前和当步均无碰撞，就记为成功。碰撞和超时都算失败。评测不要求飞机停住或保持姿态。</p>
+<p>第 10 轮权重的初步试飞暴露出规划问题。随后我用第 20 轮权重在另外 40 个验证场景里比较五组配置，成功次数依次为 22、36、39、40、35。第 4 组沿用了已知的目标时间，预测时域从 8 步逐次缩到 3 步，并收紧动作搜索。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th style="text-align: right">原配置</th>
+<th style="text-align: right">短程配置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>预测步数</td>
+<td style="text-align: right">固定 8</td>
+<td style="text-align: right">8 逐步减至 3</td>
+</tr>
+<tr>
+<td>采样标准差系数</td>
+<td style="text-align: right">1.00</td>
+<td style="text-align: right">0.26</td>
+</tr>
+<tr>
+<td>动作平滑权重</td>
+<td style="text-align: right">0.01</td>
+<td style="text-align: right">0.07</td>
+</tr>
+<tr>
+<td>悬停偏差权重</td>
+<td style="text-align: right">0.001</td>
+<td style="text-align: right">0.06</td>
+</tr>
+</tbody>
+</table>
+<p>下表统一使用第 47 轮权重，每列 100 个场景，数字为<strong>成功次数 / 碰撞次数</strong>。第一组用于早期诊断，两种配置共享起点。第二组在确定参数后首次评估。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align: right">第一组原配置</th>
+<th style="text-align: right">第一组短程配置</th>
+<th style="text-align: right">第二组短程配置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>固定悬停指令</td>
+<td style="text-align: right">59 / 3</td>
+<td style="text-align: right">59 / 3</td>
+<td style="text-align: right">57 / 3</td>
+</tr>
+<tr>
+<td>平滑随机指令</td>
+<td style="text-align: right">17 / 20</td>
+<td style="text-align: right">59 / 6</td>
+<td style="text-align: right">54 / 5</td>
+</tr>
+<tr>
+<td>单帧输入</td>
+<td style="text-align: right">44 / 12</td>
+<td style="text-align: right">90 / 1</td>
+<td style="text-align: right">91 / 1</td>
+</tr>
+<tr>
+<td><strong>六帧输入</strong></td>
+<td style="text-align: right"><strong>43 / 15</strong></td>
+<td style="text-align: right"><strong>89 / 2</strong></td>
+<td style="text-align: right"><strong>92 / 1</strong></td>
+</tr>
+<tr>
+<td>六帧，错配目标图</td>
+<td style="text-align: right">未测</td>
+<td style="text-align: right">40 / 15</td>
+<td style="text-align: right">41 / 10</td>
+</tr>
+<tr>
+<td>专家回放</td>
+<td style="text-align: right">100 / 0</td>
+<td style="text-align: right">100 / 0</td>
+<td style="text-align: right">100 / 0</td>
+</tr>
+</tbody>
+</table>
+<p>在第二组里，把输入目标图换成同批其他场景的图，仍按原目标判分，六帧成功率从 92% 降到 41%。目标图确实改变了飞行结果。与此同时，固定悬停也成功了 57 次。两组合计 200 个目标都位于飞机前方，平均初速为 1.72 m/s，惯性本身就能帮飞机接近目标。</p>
+<p>还有两个容易误读的地方。单帧组和六帧组共用权重，只改变开始推演时的真实历史长度，二者都保留上一条指令用于平滑代价。短程配置下，两组合计都成功了 <strong>181 / 200</strong>。历史顺序有助于预测，现有结果却没有显示出六帧对短程闭环成功率的稳定优势。平滑随机指令也沿用了各配置的采样幅度，所以两列随机基线的动作分布不同。</p>
+<p>在 RTX 5080 上单独以单架飞机重跑第二组，802 次有效规划调用的中位耗时为 10.65 ms，P95 为 18.35 ms。计时在调用前后同步 CUDA，排除了仿真、渲染和终止后补齐的时间步。单机重跑成功 91 次，碰撞 1 次。原表每批 10 架，改变批大小也会改变 CEM 随机样本分配。<a href="/reports/drone-lewm/short-range.json">短程评测及延迟记录</a></p>
+<h2 id="把目标从-16-米移到-8-米">把目标从 1.6 米移到 8 米</h2>
+<p>短程实验中，200 个任务的目标距离平均只有 1.50 米。为了单独观察更长目标，我另外生成了 256 个候选起点，在同一条专家航迹的第 8、12、18、26、42 步取目标图。要求每个目标都落在对应的三维直线距离区间，有至少 10% 的射线测得小于 10 米的距离，且专家全程无碰撞。</p>
+<p>190 个起点符合条件，按生成顺序取前 100 个。每个起点的五次试验共享场景、物理状态、历史六帧、过去五条 CTBR 和延迟状态。500 个任务的专家回放全部成功。<strong>这是一批重新筛选的起点</strong>，近距离档的 84% 和上一节的 92% 来自不同样本。</p>
+<p><img src="/images/drone-lewm/distance.svg" alt="平均距离为 1.60、2.45、3.59、5.04 和 8.01 米时，六帧规划器的成功次数依次为 84、22、8、0 和 1，碰撞次数为 1、25、65、94 和 97。"></p>
+<h3 id="是执行时间太短吗">是执行时间太短吗</h3>
+<p>我把每次飞行的执行上限延长到专家目标时间的两倍，再单独检查同一条轨迹的前 1.6 秒。如果飞机在 1.6 秒后才到达或碰撞，按固定预算就记为超时。规划器仍从预测 8 步逐渐缩到 3 步。</p>
+<table>
+<thead>
+<tr>
+<th>目标距离</th>
+<th style="text-align: right">1.6 秒内成功</th>
+<th style="text-align: right">新上限</th>
+<th style="text-align: right">延时后成功</th>
+<th style="text-align: right">最近距离中位数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1～2 m</td>
+<td style="text-align: right">84</td>
+<td style="text-align: right">1.6 s</td>
+<td style="text-align: right">84</td>
+<td style="text-align: right">0.24 m</td>
+</tr>
+<tr>
+<td>2～3 m</td>
+<td style="text-align: right">21</td>
+<td style="text-align: right">2.4 s</td>
+<td style="text-align: right">22</td>
+<td style="text-align: right">0.55 m</td>
+</tr>
+<tr>
+<td>3～4 m</td>
+<td style="text-align: right">4</td>
+<td style="text-align: right">3.6 s</td>
+<td style="text-align: right">8</td>
+<td style="text-align: right">1.07 m</td>
+</tr>
+<tr>
+<td>4～6 m</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">5.2 s</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">1.94 m</td>
+</tr>
+<tr>
+<td>6～10 m</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">8.4 s</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">4.23 m</td>
+</tr>
+</tbody>
+</table>
+<p>我先找出每条航迹离目标最近的时刻，再对 100 个最近距离取中位数。最远一档即使飞到最接近目标的时刻，仍有一半任务相距约 4.23 米或更远。延长时间也增加了暴露在碰撞风险下的时长，因此不同档的碰撞率不能直接解释为单位时间风险。</p>
+<h3 id="让模型一次看得更远呢">让模型一次看得更远呢</h3>
+<p>我保留延长的执行预算和所有代价权重，把初始预测步数设为该档专家到达目标所用的步数，随后仍逐步缩到 3 步。这个对照额外使用了目标时间信息。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right">平均距离</th>
+<th style="text-align: right">原成功数</th>
+<th style="text-align: right">初始预测步数</th>
+<th style="text-align: right">调整后成功数</th>
+<th style="text-align: right">调整后碰撞数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right">1.60 m</td>
+<td style="text-align: right">84</td>
+<td style="text-align: right">8</td>
+<td style="text-align: right">84</td>
+<td style="text-align: right">1</td>
+</tr>
+<tr>
+<td style="text-align: right">2.45 m</td>
+<td style="text-align: right">22</td>
+<td style="text-align: right">12</td>
+<td style="text-align: right">20</td>
+<td style="text-align: right">19</td>
+</tr>
+<tr>
+<td style="text-align: right">3.59 m</td>
+<td style="text-align: right">8</td>
+<td style="text-align: right">18</td>
+<td style="text-align: right">8</td>
+<td style="text-align: right">67</td>
+</tr>
+<tr>
+<td style="text-align: right">5.04 m</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">26</td>
+<td style="text-align: right">2</td>
+<td style="text-align: right">89</td>
+</tr>
+<tr>
+<td style="text-align: right">8.01 m</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">42</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">100</td>
+</tr>
+</tbody>
+</table>
+<p>长时域没有带来稳定收益，搜索还明显变慢。10 架并行时，在最远一档，原配置有效批次的规划耗时 P95 为 79 ms，初始时域延长到 42 步后达到 564 ms。这是整批耗时，不能和前面的单机延迟直接比较。</p>
+<h3 id="给出正确动作模型认得出来吗">给出正确动作，模型认得出来吗</h3>
+<p>我做了一个离线检查。在完全相同的历史上，一次输入专家实际执行的整段指令，另一次输入固定悬停指令。两种轨迹都由世界模型递归预测，比较它们与目标图的特征误差，再加上规划器使用的动作代价。表中后两列统计每 100 个任务中，专家动作得分更低、更受偏好的次数。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right">步数</th>
+<th style="text-align: right">专家 MSE</th>
+<th style="text-align: right">悬停 MSE</th>
+<th style="text-align: right">只看终点</th>
+<th style="text-align: right">加入动作代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right">8</td>
+<td style="text-align: right">0.474</td>
+<td style="text-align: right">0.885</td>
+<td style="text-align: right">90</td>
+<td style="text-align: right">81</td>
+</tr>
+<tr>
+<td style="text-align: right">12</td>
+<td style="text-align: right">0.784</td>
+<td style="text-align: right">1.280</td>
+<td style="text-align: right">85</td>
+<td style="text-align: right">73</td>
+</tr>
+<tr>
+<td style="text-align: right">18</td>
+<td style="text-align: right">1.106</td>
+<td style="text-align: right">1.526</td>
+<td style="text-align: right">79</td>
+<td style="text-align: right">70</td>
+</tr>
+<tr>
+<td style="text-align: right">26</td>
+<td style="text-align: right">1.287</td>
+<td style="text-align: right">1.554</td>
+<td style="text-align: right">75</td>
+<td style="text-align: right">54</td>
+</tr>
+<tr>
+<td style="text-align: right">42</td>
+<td style="text-align: right">1.505</td>
+<td style="text-align: right">1.700</td>
+<td style="text-align: right">68</td>
+<td style="text-align: right">53</td>
+</tr>
+</tbody>
+</table>
+<p>到第 42 步，真实专家指令的预测误差已接近悬停。只比较终点时，模型在 68 个场景偏好专家动作。加入平滑与悬停偏差惩罚后，只剩 53 个。<strong>短程有效的动作约束，在长程任务里可能压过本就变弱的目标匹配信号。</strong></p>
+<p>这是两条指定序列的离线比较。部分专家动作超出了规划器按训练集分位数设置的搜索范围，不能把表中的偏好次数当作 CEM 的实际成功率。这里的 8 步误差也来自配对场景，与前面 4,096 个离线窗口的采样分布不同。</p>
+<p><a href="/reports/drone-lewm/distance.csv">全部距离与时间预算对照</a> · <a href="/reports/drone-lewm/diagnostics.csv">专家动作诊断</a></p>
+<h2 id="回到第-88-号场景">回到第 88 号场景</h2>
+<p>下面是开篇的远目标飞行。左侧画的是起始高度处的水平截面。右侧两幅图分别是实时测距和目标测距。到碰撞时，机体中心的高度坐标已从 0.41 米降到 −0.98 米。只看俯视图，很容易漏掉垂直方向的偏离。</p>
+<video controls playsinline preload="none" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:8px" poster="/images/drone-lewm/far.png" aria-label="场景 088，7.80 米目标飞行，3.6 秒后发生碰撞">
+  <source src="/reports/drone-lewm/far.webm" type="video/webm">
+  <source src="/reports/drone-lewm/far.mp4" type="video/mp4">
+</video>
+<details style="margin-top:1em">
+  <summary style="cursor:pointer;color:var(--highlight)">对照一 · 同一起点，1.65 米近目标成功</summary>
+  <video controls playsinline preload="none" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:8px;margin-top:.6em" poster="/images/drone-lewm/near.png" aria-label="场景 088，规划器在 0.7 秒到达近目标">
+    <source src="/reports/drone-lewm/near.webm" type="video/webm">
+    <source src="/reports/drone-lewm/near.mp4" type="video/mp4">
+  </video>
+</details>
+<details style="margin-top:.6em">
+  <summary style="cursor:pointer;color:var(--highlight)">对照二 · 同一远目标，专家无碰撞到达</summary>
+  <video controls playsinline preload="none" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:8px;margin-top:.6em" poster="/images/drone-lewm/expert.png" aria-label="场景 088，专家在 4.0 秒进入远目标范围">
+    <source src="/reports/drone-lewm/expert.webm" type="video/webm">
+    <source src="/reports/drone-lewm/expert.mp4" type="video/mp4">
+  </video>
+</details>
+<p>下载 MP4　<a href="/reports/drone-lewm/near.mp4">近目标</a> · <a href="/reports/drone-lewm/far.mp4">远目标</a> · <a href="/reports/drone-lewm/expert.mp4">专家回放</a></p>
+<p>这组实验给出的工程判断是，现有模型可以作为短程目标视角控制器继续研究。把 8 米外的单幅目标图直接交给它，成功概率太低。目标越远，沿途需要应对的障碍物、转向和高度变化也会变化。配对起点控制了初始条件，仍不能把全部性能下降归因于距离本身。</p>
+<p>下一步我会先在 3～4 米档做三组独立对照。第一组只改训练目标，加入多步递归预测损失，观察长时域误差和动作排序。第二组保留现有模型，给路径增加碰撞风险评分，检查能否降低碰撞而不增加超时。第三组用专家中间视角做分段规划，估计获得可靠子目标后的收益上限。第三组使用了额外信息，还需要单独解决在线子目标生成问题。</p>
+<h2 id="实验复核">实验复核</h2>
+<p>本次使用 Python 3.12、PyTorch 2.11、CUDA 12.8。采集和训练种子分别为 725、3072。短程诊断、参数选择、独立复核和距离实验的种子依次为 420000、725000、820000、920000。距离实验共运行 2,400 次闭环试验，包括四种方法各 500 次，以及另外四档延长预测时域的 400 次。它们共享 100 个起点，不能按 2,400 个独立场景解释。</p>
+<p>下面是 Drone-LeWM 工程内的复核入口，假定已经编译仿真扩展，并具备数据集、专家和第 47 轮权重。文中的 CSV 和 JSON 可独立用于核对图表，未包含模型权重或训练数据。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#E1E4E8">ckpt</span><span style="color:#F97583">=</span><span style="color:#9ECBFF">runs/training/exp_001/checkpoints/best.pt</span></span>
+<span class="line"><span style="color:#B392F0">python</span><span style="color:#79B8FF"> -m</span><span style="color:#9ECBFF"> scripts.evaluate</span><span style="color:#79B8FF"> --mode</span><span style="color:#9ECBFF"> prediction</span><span style="color:#79B8FF"> --checkpoint</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$ckpt</span><span style="color:#9ECBFF">"</span></span>
+<span class="line"><span style="color:#B392F0">python</span><span style="color:#79B8FF"> -m</span><span style="color:#9ECBFF"> scripts.evaluate</span><span style="color:#79B8FF"> --mode</span><span style="color:#9ECBFF"> ranking</span><span style="color:#79B8FF"> --checkpoint</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$ckpt</span><span style="color:#9ECBFF">"</span></span>
+<span class="line"><span style="color:#B392F0">python</span><span style="color:#79B8FF"> -m</span><span style="color:#9ECBFF"> scripts.plan</span><span style="color:#79B8FF"> --checkpoint</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$ckpt</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#79B8FF">  --config</span><span style="color:#9ECBFF"> configs/holdout.yaml</span><span style="color:#79B8FF"> --planner-config</span><span style="color:#9ECBFF"> configs/planner_short.yaml</span><span style="color:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#79B8FF">  --methods</span><span style="color:#9ECBFF"> hover</span><span style="color:#9ECBFF"> random</span><span style="color:#9ECBFF"> single</span><span style="color:#9ECBFF"> history</span><span style="color:#9ECBFF"> expert</span><span style="color:#9ECBFF"> wrong_goal</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E1E4E8">run</span><span style="color:#F97583">=</span><span style="color:#9ECBFF">runs/distance/repeat_01</span></span>
+<span class="line"><span style="color:#B392F0">python</span><span style="color:#79B8FF"> -m</span><span style="color:#9ECBFF"> scripts.test_distance</span><span style="color:#79B8FF"> --checkpoint</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$ckpt</span><span style="color:#9ECBFF">"</span><span style="color:#79B8FF"> --output</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$run</span><span style="color:#9ECBFF">"</span></span>
+<span class="line"><span style="color:#B392F0">python</span><span style="color:#79B8FF"> -m</span><span style="color:#9ECBFF"> scripts.test_distance</span><span style="color:#79B8FF"> --match-existing</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$run</span><span style="color:#9ECBFF">"</span></span>
+<span class="line"><span style="color:#B392F0">python</span><span style="color:#79B8FF"> -m</span><span style="color:#9ECBFF"> scripts.report_distance</span><span style="color:#79B8FF"> --run</span><span style="color:#9ECBFF"> "</span><span style="color:#E1E4E8">$run</span><span style="color:#9ECBFF">"</span></span></code></pre>
+<p>本报告只评估普通障碍物场景中的仿真飞行，尚未验证静止起飞、到点刹停、持续悬停、穿门或真实无人机部署。</p>
+</div><a class="next" href="/posts/cache/" data-astro-cid-bonayllt><span data-astro-cid-bonayllt>下一篇</span>LRU 缓存的设计与性能分析 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true" data-astro-cid-bonayllt="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></article></main><footer class="container"><span>© 2026 ZHR</span><a href="#top">回到顶部 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg></a></footer><script type="module">var e=document.querySelector(`#theme`),t=document.documentElement;e.setAttribute(`aria-pressed`,String(t.dataset.theme===`dark`)),e.onclick=()=>{let n=t.dataset.theme!==`dark`;t.dataset.theme=n?`dark`:`light`,e.setAttribute(`aria-pressed`,String(n));try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}};</script></body></html>

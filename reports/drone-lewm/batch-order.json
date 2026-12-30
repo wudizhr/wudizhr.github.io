@@ -1,0 +1,26 @@
+{
+  "epoch": 47,
+  "windows": 77265,
+  "batch_size": 256,
+  "projection_seed": 3072,
+  "sequential": {
+    "prediction_mse": 0.02135077490699674,
+    "sigreg": 10.360567092895508,
+    "total": 0.9538018442620078
+  },
+  "shuffle_seed_0": {
+    "prediction_mse": 0.02135077490699674,
+    "sigreg": 1.5851545333862305,
+    "total": 0.16401468589198973
+  },
+  "shuffle_seed_1": {
+    "prediction_mse": 0.02135077490699674,
+    "sigreg": 1.5957603454589844,
+    "total": 0.16496920957458402
+  },
+  "shuffle_seed_2": {
+    "prediction_mse": 0.02135077490699674,
+    "sigreg": 1.5839507579803467,
+    "total": 0.16390635445011045
+  }
+}

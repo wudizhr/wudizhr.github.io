@@ -1,0 +1,35 @@
+"""Run from the Drone-LeWM root with python -m or via stdin. No parameter updates."""
+import json
+import torch
+from drone_lewm.data.dataset import Windows
+from drone_lewm.models import SIGReg
+from drone_lewm.training.checkpoint import load_model
+
+@torch.inference_mode()
+def check():
+    model = load_model("runs/training/exp_001/checkpoints/best.pt", "cuda")
+    ds = Windows("datasets/val", model.history_size, "cuda")
+    reg = SIGReg(256, 17).cuda()
+    latents, errors = [], []
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        for depth, actions in ds.batches(256, shuffle=False):
+            z, target = model(depth, actions)
+            latents.append(z.float())
+            errors.append((z[:, 1:].float() - target.float()).square().mean((1, 2)))
+    z, errors = torch.cat(latents), torch.cat(errors)
+    assert len(z) == len(ds)
+    def compute(ids):
+        torch.manual_seed(3072)
+        batches = ids.split(256)
+        penalty = sum(reg(z[b]) * len(b) for b in batches) / len(ids)
+        pred = errors[ids].double().mean()
+        return dict(prediction_mse=pred.item(), sigreg=penalty.item(),
+                    total=(pred + 0.09 * penalty).item())
+    result = dict(epoch=47, windows=len(ds), batch_size=256, projection_seed=3072)
+    result["sequential"] = compute(torch.arange(len(ds), device="cuda"))
+    for seed in (0, 1, 2):
+        g = torch.Generator(device="cuda").manual_seed(seed)
+        result[f"shuffle_seed_{seed}"] = compute(torch.randperm(len(ds), device="cuda", generator=g))
+    print(json.dumps(result, indent=2))
+
+check()
